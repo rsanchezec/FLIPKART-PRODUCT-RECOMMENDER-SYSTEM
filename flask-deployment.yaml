@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+# Versión de la API de Kubernetes usada para definir un Deployment.
+kind: Deployment
+# Indica que este recurso es un Deployment (sirve para gestionar pods replicados).
+
+metadata:
+  name: flask-app
+  # Nombre del Deployment: "flask-app".
+  labels:
+    app: flask
+    # Etiqueta asociada al Deployment, útil para búsquedas/selección.
+
+spec:
+  replicas: 1
+  # Número de réplicas del pod (en este caso, 1 instancia).
+  selector:
+    matchLabels:
+      app: flask
+      # Selector: indica qué pods pertenecen a este Deployment (los que tengan la etiqueta app=flask).
+
+  template:
+    metadata:
+      labels:
+        app: flask
+        # Etiquetas que se aplicarán a los pods creados por este Deployment.
+    spec:
+      containers:
+      - name: flask-container
+        # Nombre del contenedor dentro del pod.
+        image: flask-app:latest
+        # Imagen Docker usada para este contenedor.
+        imagePullPolicy: IfNotPresent
+        # Política de descarga: solo descarga la imagen si no existe en el nodo.
+        ports:
+          - containerPort: 5000
+          # Puerto expuesto por el contenedor (Flask escucha en 5000).
+        envFrom:
+          - secretRef:
+              name: llmops-secrets
+              # Carga variables de entorno desde un Secret llamado "llmops-secrets".
+
+---
+apiVersion: v1
+# Versión de la API usada para definir un Service.
+kind: Service
+# Indica que este recurso es un Service (exponer pods en red).
+
+metadata:
+  name: flask-service
+  # Nombre del Service: "flask-service".
+
+spec:
+  type: LoadBalancer
+  # Tipo de Service: crea un balanceador de carga externo (en cloud providers).
+  selector:
+    app: flask
+    # Selecciona los pods que tienen la etiqueta app=flask (los creados por el Deployment).
+  ports:
+    - protocol: TCP
+      port: 80
+      # Puerto expuesto públicamente por el Service (entrada externa).
+      targetPort: 5000
+      # Puerto del contenedor al que se redirige el tráfico (Flask escucha aquí).

@@ -1,0 +1,19 @@
+# esenciales / utilidades
+setuptools
+openai
+python-dotenv
+
+langchain
+langchain-astradb
+langchain-huggingface
+langchain-groq
+langchain-community
+datasets
+pypdf
+python-dotenv
+pandas
+flask
+prometheus_client
+astrapy
+
+langchain_openai

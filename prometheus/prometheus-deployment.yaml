@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+# Versión de la API usada para definir un Deployment.
+
+kind: Deployment
+# Este recurso es un Deployment: maneja réplicas y asegura pods en ejecución.
+
+metadata:
+  name: prometheus
+  # Nombre del Deployment: "prometheus".
+  namespace: monitoring
+  # Namespace donde se creará el Deployment (monitoring).
+
+spec:
+  replicas: 1
+  # Se crea 1 réplica (1 pod corriendo Prometheus).
+  selector:
+    matchLabels:
+      app: prometheus
+      # Selector: identifica qué pods son gestionados por este Deployment.
+
+  template:
+    metadata:
+      labels:
+        app: prometheus
+        # Etiquetas que tendrá el pod creado por el Deployment.
+    spec:
+      containers:
+        - name: prometheus
+          # Nombre del contenedor.
+          image: prom/prometheus
+          # Imagen oficial de Prometheus desde Docker Hub.
+          args:
+            - "--config.file=/etc/prometheus/prometheus.yml"
+            # Sobrescribe la configuración: indica la ruta al archivo de configuración prometheus.yml.
+          ports:
+            - containerPort: 9090
+            # Puerto que expone el contenedor (Prometheus UI y API).
+          volumeMounts:
+            - name: config-volume
+              mountPath: /etc/prometheus
+              # Monta un volumen en /etc/prometheus para inyectar la config.
+      volumes:
+        - name: config-volume
+          configMap:
+            name: prometheus-config
+            # El volumen se alimenta del ConfigMap llamado "prometheus-config".
+
+---
+apiVersion: v1
+# Versión de la API usada para un Service.
+
+kind: Service
+# Recurso Service: expone pods en red.
+
+metadata:
+  name: prometheus-service
+  # Nombre del servicio: "prometheus-service".
+  namespace: monitoring
+  # Namespace donde se crea el servicio.
+
+spec:
+  selector:
+    app: prometheus
+    # Selecciona pods con la etiqueta "app=prometheus".
+  ports:
+    - protocol: TCP
+      port: 9090
+      # Puerto del Service expuesto dentro del cluster.
+      targetPort: 9090
+      # Puerto del contenedor al que se conecta (Prometheus UI/API).
+      nodePort: 32001 
+      # Puerto fijo expuesto en cada nodo del cluster (para acceder externamente).
+  type: NodePort
+  # Tipo de servicio: NodePort (abre el puerto 32001 en todos los nodos).

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistente Virtual</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- jQuery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+    
+     <!-- style.css -->
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css')}}"/>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-card">
+            <!-- Header del Chat -->
+            <div class="chat-header">
+                <div class="avatar-container">
+                    <div class="chat-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="online-indicator"></div>
+                </div>
+                <div class="chat-info">
+                    <h5>Asistente Virtual</h5>
+                    <p>¡Pregúntame lo que quieras!</p>
+                </div>
+            </div>
+
+            <!-- Área de Mensajes -->
+            <div class="chat-messages" id="messageArea">
+                <!-- Los mensajes se añadirán aquí dinámicamente -->
+            </div>
+
+            <!-- Indicador de escritura -->
+            <div class="typing-indicator" id="typingIndicator">
+                <span>El asistente está escribiendo</span>
+                <div class="typing-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+
+            <!-- Input de Chat -->
+            <div class="chat-input">
+                <form id="messageForm" class="input-group">
+                    <input 
+                        type="text" 
+                        id="messageInput" 
+                        class="chat-input-field" 
+                        placeholder="Escribe tu mensaje aquí..." 
+                        autocomplete="off" 
+                        required
+                    />
+                    <button type="submit" class="send-button">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Función para obtener hora actual
+            function getCurrentTime() {
+                const now = new Date();
+                return now.getHours().toString().padStart(2, '0') + ':' + 
+                       now.getMinutes().toString().padStart(2, '0');
+            }
+
+            // Función para añadir mensaje del usuario
+            function addUserMessage(message) {
+                const time = getCurrentTime();
+                const messageHtml = `
+                    <div class="message user">
+                        <div class="message-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="message-wrapper">
+                            <div class="message-content">${message}</div>
+                            <div class="message-time">${time}</div>
+                        </div>
+                    </div>
+                `;
+                $("#messageArea").append(messageHtml);
+                scrollToBottom();
+            }
+
+            // Función para formatear el texto del bot
+            function formatBotMessage(message) {
+                // Reemplazar dobles asteriscos con elementos strong
+                message = message.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                
+                // Agregar saltos de línea antes de números seguidos de punto (listas numeradas)
+                message = message.replace(/\b(\d+\.)/g, '<br><br>$1');
+                
+                // Agregar saltos de línea antes de guiones y símbolos + que indican listas
+                message = message.replace(/(\+|-|•)\s/g, '<br>$1 ');
+                
+                // Manejar títulos (texto seguido de dos puntos)
+                message = message.replace(/([A-Za-záéíóúñ\s]+):/g, '<br><strong>$1:</strong>');
+                
+                // Convertir saltos de línea simples en <br>
+                message = message.replace(/\n/g, '<br>');
+                
+                // Limpiar múltiples <br> seguidos (máximo 2 seguidos)
+                message = message.replace(/(<br>\s*){3,}/g, '<br><br>');
+                
+                // Limpiar <br> al inicio del mensaje
+                message = message.replace(/^(<br>\s*)+/, '');
+                
+                return message;
+            }
+
+            // Función para añadir mensaje del bot
+            function addBotMessage(message) {
+                const time = getCurrentTime();
+                const formattedMessage = formatBotMessage(message);
+                const messageHtml = `
+                    <div class="message bot">
+                        <div class="message-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-wrapper">
+                            <div class="message-content">${formattedMessage}</div>
+                            <div class="message-time">${time}</div>
+                        </div>
+                    </div>
+                `;
+                $("#messageArea").append(messageHtml);
+                scrollToBottom();
+            }
+
+            // Función para hacer scroll hacia abajo
+            function scrollToBottom() {
+                const messagesContainer = $("#messageArea");
+                messagesContainer.scrollTop(messagesContainer[0].scrollHeight);
+            }
+
+            // Función para mostrar indicador de escritura
+            function showTypingIndicator() {
+                $("#typingIndicator").show();
+                scrollToBottom();
+            }
+
+            // Función para ocultar indicador de escritura
+            function hideTypingIndicator() {
+                $("#typingIndicator").hide();
+            }
+
+            // Manejo del envío de mensajes
+            $("#messageForm").on("submit", function(event) {
+                event.preventDefault();
+                
+                const messageText = $("#messageInput").val().trim();
+                if (messageText === "") return;
+
+                // Añadir mensaje del usuario
+                addUserMessage(messageText);
+                
+                // Limpiar input
+                $("#messageInput").val("");
+                
+                // Mostrar indicador de escritura
+                showTypingIndicator();
+
+                // Simular respuesta del bot (reemplaza esto con tu lógica real)
+                $.ajax({
+                    data: { msg: messageText },
+                    type: "POST",
+                    url: "/get",
+                    timeout: 10000
+                }).done(function(data) {
+                    hideTypingIndicator();
+                    addBotMessage(data);
+                }).fail(function() {
+                    hideTypingIndicator();
+                    addBotMessage("Lo siento, no pude procesar tu mensaje en este momento. Por favor, inténtalo de nuevo.");
+                });
+            });
+
+            // Mensaje de bienvenida
+            setTimeout(function() {
+                addBotMessage("¡Hola! Soy tu asistente virtual. ¿En qué puedo ayudarte hoy?");
+            }, 500);
+        });
+    </script>
+</body>
+</html>

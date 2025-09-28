@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+# Versión de la API de Kubernetes usada para Deployments.
+
+kind: Deployment
+# Recurso Deployment: asegura que corran pods con Grafana.
+
+metadata:
+  name: grafana
+  # Nombre del Deployment: "grafana".
+  namespace: monitoring
+  # Namespace donde se creará este Deployment (monitoring).
+
+spec:
+  replicas: 1
+  # Solo 1 réplica (un pod con Grafana).
+  selector:
+    matchLabels:
+      app: grafana
+      # Selector: identifica qué pods administra este Deployment (app=grafana).
+
+  template:
+    metadata:
+      labels:
+        app: grafana
+        # Etiquetas que se asignarán al pod creado.
+    spec:
+      containers:
+        - name: grafana
+          # Nombre del contenedor.
+          image: grafana/grafana
+          # Imagen oficial de Grafana desde Docker Hub.
+          ports:
+            - containerPort: 3000
+            # Puerto interno del contenedor donde Grafana escucha (UI y API web).
+---
+apiVersion: v1
+# Versión de la API para el recurso Service.
+
+kind: Service
+# Recurso Service: expone pods a la red.
+
+metadata:
+  name: grafana-service
+  # Nombre del Service: "grafana-service".
+  namespace: monitoring
+  # Namespace donde se creará el Service.
+
+spec:
+  selector:
+    app: grafana
+    # Selecciona pods con la etiqueta "app=grafana" (los del Deployment anterior).
+  ports:
+    - protocol: TCP
+      port: 3000
+      # Puerto expuesto dentro del cluster (el servicio escucha en 3000).
+      targetPort: 3000
+      # Puerto del contenedor al que redirige (el mismo 3000 de Grafana).
+      nodePort: 32000  
+      # Puerto fijo expuesto en cada nodo del cluster (acceso externo).
+  type: NodePort
+  # Tipo de Service: NodePort → abre el puerto 32000 en los nodos.

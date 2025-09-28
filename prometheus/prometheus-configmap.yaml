@@ -1,0 +1,36 @@
+apiVersion: v1
+# Versión de la API de Kubernetes usada para ConfigMaps.
+
+kind: ConfigMap
+# Tipo de recurso: ConfigMap (almacena configuraciones en formato clave-valor o archivos completos).
+
+metadata:
+  name: prometheus-config
+  # Nombre del ConfigMap: "prometheus-config".
+  namespace: monitoring
+  # Namespace donde se creará el ConfigMap (en este caso, "monitoring").
+
+data:
+  prometheus.yml: |
+    # Aquí definimos el archivo de configuración "prometheus.yml" como string multilínea.
+    
+    global:
+      scrape_interval: 15s
+      # Intervalo global de scraping: cada 15 segundos Prometheus recogerá métricas.
+
+    scrape_configs:
+      # Lista de configuraciones de scraping (qué targets monitorear).
+
+      - job_name: 'prometheus'
+        # Nombre del job: "prometheus" (para monitorear al propio Prometheus).
+        static_configs:
+          - targets: ['localhost:9090']
+          # Target donde corre Prometheus (su propia instancia en el puerto 9090).
+
+      - job_name: 'flask-app'
+        # Nombre del job: "flask-app" (para monitorear la app Flask).
+        metrics_path: /metrics
+        # Endpoint donde Flask expone métricas (por ejemplo con Prometheus client en Python).
+        static_configs:
+          - targets: ['34.42.228.136:5000']
+          # Dirección IP y puerto donde corre tu app Flask y expone /metrics.

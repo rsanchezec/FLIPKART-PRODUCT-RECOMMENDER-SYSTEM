@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(py test_vector_store.py)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
